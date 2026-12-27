@@ -1,0 +1,53 @@
+// 3D-модели оружия
+// брусок со скруглёнными рёбрами
+const rcache={};
+function rbox(p,m,w,h,d,x=0,y=0,z=0,rx=0){
+ if(Math.min(w,h,d)<.012)return box(p,m,w,h,d,x,y,z,rx);
+ const key=w+','+h+','+d;
+ let geo=rcache[key];
+ if(!geo){
+  const b=Math.min(.012,Math.min(w,h,d)*.22),iw=w/2-b,ih=h/2-b,r=Math.min(iw,ih)*.45,sh=new THREE.Shape();
+  sh.moveTo(-iw+r,-ih);sh.lineTo(iw-r,-ih);sh.quadraticCurveTo(iw,-ih,iw,-ih+r);sh.lineTo(iw,ih-r);sh.quadraticCurveTo(iw,ih,iw-r,ih);sh.lineTo(-iw+r,ih);sh.quadraticCurveTo(-iw,ih,-iw,ih-r);sh.lineTo(-iw,-ih+r);sh.quadraticCurveTo(-iw,-ih,-iw+r,-ih);
+  geo=rcache[key]=new THREE.ExtrudeGeometry(sh,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:3,curveSegments:5});
+  if(geo.translate)geo.translate(0,0,-(d-2*b)/2);
+  const uv=geo.attributes&&geo.attributes.uv;if(uv)for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*3,uv.getY(i)*3);
+ }
+ const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.x=rx;p.add(o);return o;
+}
+// контур сбоку: пары [вперёд, вверх]; 4 числа = изгиб
+const POLY=new THREE.MeshPhongMaterial({color:0x222529,shininess:25}),METAL=new THREE.MeshPhongMaterial({color:0x4b525b,shininess:90,specular:0x99a4b0}),GLASS=new THREE.MeshPhongMaterial({color:0x2a7fb0,shininess:120,specular:0xffffff,emissive:0x0a2a3a});
+const rail=(g,from,to,y)=>{rbox(g,METAL,.034,.012,to-from,0,y,-(from+to)/2);for(let f=from+.01;f<to;f+=.028)rbox(g,METAL,.046,.012,.013,0,y+.01,-f)};
+const trigger=(g,f,y)=>{blade(g,POLY,[[f-.055,y],[f-.045,y-.065],[f+.045,y-.065],[f+.065,y],[f+.05,y],[f+.035,y-.05],[f-.032,y-.05],[f-.04,y]],.018);blade(g,METAL,[[f,y],[f+.016,y],[f+.004,y-.038],[f-.01,y-.034]],.01)};
+const grip=(g,m,f,y)=>blade(g,m,[[f-.04,y],[f+.04,y],[f-.005,y-.15],[f-.085,y-.14],[f-.055,y-.06]],.05);
+const barrel=(g,from,to,y,r)=>cyl(g,METAL,r,to-from,0,y,-(from+to)/2);
+const brake=(g,f,y,r)=>{barrel(g,f,f+.08,y,r);for(const d of [.015,.04,.065])rbox(g,DARK,r*2.15,.008,.01,0,y,-f-d)};
+// помечаем подвижные детали, чтобы их анимировать
+const part=(g,n,...o)=>{(g.userData[n]||(g.userData[n]=[])).push(...o)};
+function gunDetails(g,id){
+ const w={pistol:.056,revolver:.046,vulcan:.072,tec:.061,smg:.076,wasp:.086,rhino:.086,hush:.076,rifle:.076,lmg:.112,shotgun:.081,storm:.096,marks:.073,sniper:.073,hammer:.101}[id];
+ if(!w)return;
+ const small=['pistol','revolver','vulcan','tec'].includes(id);
+ for(const s of [-1,1])for(const f of small?[-.05,.08]:[-.14,.02,.13]){const p=cyl(g,METAL,.008,.004,s*(w/2+.005),small?0:-.02,-f);p.rotation.set(0,0,Math.PI/2)}
+ if(id!=='revolver'){rbox(g,DARK,.004,small?.028:.036,small?.07:.1,w/2+.005,small?.062:.025,small?-.06:-.03);rbox(g,METAL,.004,.012,small?.05:.07,w/2+.007,small?.062:.025,small?-.06:-.03)}
+ if(!small)part(g,'bolt',rbox(g,METAL,.035,.016,.022,w/2+.022,.04,.04));
+}
+function gunParts(g,id,m){
+ if(id==='pistol'){part(g,'slide',blade(g,m,[[-.1,.01],[.24,.01],[.265,.03],[.265,.075],[.24,.09],[-.085,.09],[-.11,.065]],.055));blade(g,POLY,[[-.09,.012],[.24,.012],[.23,-.028],[.07,-.03],[-.06,-.028],[-.1,-.005]],.048);grip(g,POLY,-.035,-.02);part(g,'mag',rbox(g,m,.058,.14,.05,0,-.1,.07,-.3));trigger(g,.045,-.026);barrel(g,.255,.285,.055,.017);for(let i=0;i<5;i++)part(g,'slide',rbox(g,DARK,.058,.05,.006,0,.055,.085-i*.016));rbox(g,DARK,.014,.02,.02,0,.098,-.235);rbox(g,DARK,.04,.02,.02,0,.098,.07);return 1}
+ if(id==='revolver'){blade(g,m,[[-.08,-.01],[.09,-.01],[.1,.03],[.1,.09],[-.04,.09],[-.09,.04]],.045);const dr=new THREE.Group();dr.position.set(0,.035,-.02);g.add(dr);part(g,'drum',dr);cyl(dr,METAL,.052,.1,0,0,0);for(let i=0;i<6;i++){const a=i*1.047;cyl(dr,DARK,.012,.104,Math.cos(a)*.046,Math.sin(a)*.046,0)}blade(g,m,[[.09,.02],[.34,.035],[.34,.085],[.09,.095]],.036);barrel(g,.33,.355,.062,.018);rail(g,.11,.3,.096);blade(g,WOOD,[[-.085,.02],[-.03,0],[-.075,-.17],[-.155,-.155],[-.12,-.05]],.052);trigger(g,.02,-.012);blade(g,METAL,[[-.085,.06],[-.125,.105],[-.11,.115],[-.065,.08]],.016);return 1}
+ if(id==='smg'){blade(g,m,[[-.16,-.04],[.22,-.04],[.27,-.005],[.27,.065],[-.14,.07],[-.17,.04]],.075);rail(g,-.12,.24,.078);barrel(g,.27,.33,.015,.03);brake(g,.33,.015,.036);part(g,'mag',blade(g,POLY,[[.07,-.04],[.14,-.04],[.175,-.3,.19,-.33],[.12,-.34],[.115,-.3,.07,-.04]],.04));grip(g,POLY,-.08,-.04);trigger(g,-.005,-.04);blade(g,POLY,[[.19,-.04],[.245,-.04],[.23,-.13],[.19,-.13]],.04);barrel(g,-.38,-.16,.035,.012);barrel(g,-.38,-.16,-.02,.012);blade(g,m,[[-.37,.06],[-.41,.05],[-.41,-.08],[-.37,-.07]],.045);return 1}
+ if(id==='rifle'){blade(g,m,[[-.2,-.05],[.17,-.05],[.2,-.02],[.2,.06],[-.19,.065],[-.22,.02]],.075);blade(g,m,[[.2,-.035],[.5,-.025],[.52,.05],[.2,.055]],.07);for(let i=0;i<4;i++)rbox(g,DARK,.074,.018,.04,0,.012,-.25-i*.065);rail(g,-.17,.49,.068);barrel(g,.52,.78,.012,.019);brake(g,.77,.012,.03);rbox(g,METAL,.022,.075,.022,0,.055,-.62);part(g,'mag',blade(g,METAL,[[.02,-.05],[.11,-.05],[.155,-.22,.245,-.32],[.165,-.355],[.06,-.24,.02,-.05]],.044));grip(g,POLY,-.14,-.05);trigger(g,-.06,-.05);blade(g,m,[[-.21,.045],[-.52,.025],[-.54,-.13],[-.49,-.14],[-.36,-.055],[-.21,-.035]],.052);rbox(g,DARK,.062,.17,.018,0,-.055,.545);rbox(g,POLY,.03,.035,.07,0,.098,.02);rbox(g,METAL,.02,.012,.06,.046,.02,-.03);return 1}
+ if(id==='lmg'){blade(g,m,[[-.24,-.07],[.22,-.07],[.26,-.02],[.26,.08],[-.22,.09],[-.26,.02]],.11);rail(g,-.2,.2,.096);blade(g,POLY,[[.26,-.05],[.47,-.04],[.47,.03],[.26,.04]],.085);barrel(g,.26,.8,.035,.027);for(let f=.5;f<.7;f+=.045)cyl(g,METAL,.036,.012,0,.035,-f);brake(g,.79,.035,.038);part(g,'mag',rbox(g,POLY,.17,.17,.19,-.02,-.17,-.06),rbox(g,m,.176,.05,.196,-.02,-.14,-.06));grip(g,POLY,-.17,-.07);trigger(g,-.09,-.07);blade(g,m,[[-.26,.05],[-.55,.035],[-.56,-.14],[-.5,-.15],[-.38,-.05],[-.26,-.04]],.07);for(const q of [-1,1]){const l=rbox(g,METAL,.016,.25,.016,q*.07,-.1,-.6);l.rotation.z=q*.35}barrel(g,-.04,.14,.135,.012);return 1}
+ if(id==='shotgun'){blade(g,m,[[-.18,-.05],[.16,-.05],[.19,.07],[-.15,.075],[-.19,.03]],.08);barrel(g,.17,.76,.04,.03);barrel(g,.17,.68,-.03,.027);rbox(g,METAL,.05,.09,.025,0,.005,-.66);part(g,'pump',blade(g,WOOD,[[.3,-.07],[.52,-.065],[.53,0],[.3,.005]],.085));for(let f=.33;f<.5;f+=.035)part(g,'pump',rbox(g,DARK,.09,.055,.008,0,-.035,-f));trigger(g,-.04,-.05);blade(g,WOOD,[[-.17,.04],[-.29,.01],[-.53,-.04],[-.54,-.19],[-.46,-.19],[-.27,-.085],[-.14,-.05]],.058);rbox(g,DARK,.065,.16,.02,0,-.115,.545);rbox(g,m,.084,.035,.16,0,.04,.02);rbox(g,METAL,.012,.016,.02,0,.078,-.74);return 1}
+ if(id==='vulcan'){part(g,'slide',blade(g,m,[[-.11,.012],[.3,.012],[.33,.04],[.33,.085],[.3,.118],[.14,.122],[-.09,.11],[-.125,.075]],.07));part(g,'mag',rbox(g,METAL,.042,.14,.05,0,-.11,.075,-.35));blade(g,METAL,[[-.1,.014],[.3,.014],[.29,-.035],[.1,-.04],[-.06,-.032],[-.12,-.004]],.058);barrel(g,.325,.36,.072,.022);grip(g,POLY,-.035,-.025);blade(g,METAL,[[-.095,.075],[-.14,.115],[-.125,.13],[-.08,.11]],.018);trigger(g,.05,-.032);for(let f=.17;f<.29;f+=.028)rbox(g,DARK,.074,.014,.015,0,.098,-f);for(let i=0;i<6;i++)part(g,'slide',rbox(g,DARK,.074,.06,.007,0,.062,.095-i*.017));rbox(g,DARK,.016,.022,.025,0,.13,-.28);rbox(g,DARK,.048,.022,.022,0,.122,.08);return 1}
+ if(id==='tec'){blade(g,m,[[-.09,-.02],[.2,-.02],[.21,.08],[-.1,.085]],.06);barrel(g,.21,.3,.04,.022);grip(g,POLY,-.04,-.02);trigger(g,.03,-.02);part(g,'mag',blade(g,POLY,[[.07,-.02],[.13,-.02],[.15,-.23],[.09,-.23]],.038));rail(g,-.07,.17,.092);return 1}
+ if(id==='wasp'){blade(g,m,[[-.36,-.09],[-.2,-.1],[-.13,-.04],[.18,-.05],[.27,0],[.24,.07],[-.1,.09],[-.36,.05]],.085);part(g,'mag',blade(g,POLY,[[-.2,.09],[.14,.085],[.14,.12],[-.2,.12]],.045));barrel(g,.25,.36,.02,.02);brake(g,.35,.02,.028);blade(g,POLY,[[-.02,-.05],[.05,-.05],[.01,-.16],[-.05,-.15]],.05);trigger(g,.07,-.045);rail(g,-.05,.16,.128);return 1}
+ if(id==='rhino'){blade(g,m,[[-.44,-.1],[-.24,-.1],[-.18,-.05],[.22,-.045],[.32,0],[.3,.07],[-.44,.075]],.085);part(g,'mag',blade(g,METAL,[[-.24,-.09],[-.16,-.06],[-.19,-.28],[-.29,-.27]],.046));barrel(g,.3,.55,.015,.02);brake(g,.54,.015,.03);grip(g,POLY,-.02,-.048);trigger(g,.05,-.048);rail(g,-.2,.24,.084);barrel(g,-.08,.1,.14,.028);rbox(g,METAL,.03,.05,.05,0,.1,-.01);cyl(g,GLASS,.024,.005,0,.14,-.103);return 1}
+ if(id==='hush'){blade(g,m,[[-.2,-.05],[.17,-.05],[.2,.06],[-.2,.065]],.075);blade(g,POLY,[[.2,-.03],[.4,-.025],[.4,.045],[.2,.055]],.07);barrel(g,.4,.82,.012,.042);part(g,'mag',blade(g,METAL,[[.03,-.05],[.11,-.05],[.13,-.25],[.05,-.25]],.044));grip(g,POLY,-.14,-.05);trigger(g,-.06,-.05);blade(g,m,[[-.2,.04],[-.5,.04],[-.5,-.12],[-.45,-.12],[-.4,0],[-.2,-.01]],.04);rail(g,-.17,.38,.068);return 1}
+ if(id==='storm'){blade(g,m,[[-.2,-.06],[.2,-.06],[.23,.08],[-.18,.085],[-.22,.02]],.095);barrel(g,.22,.68,.035,.034);barrel(g,.22,.5,-.035,.025);part(g,'mag',cyl(g,POLY,.11,.09,0,-.15,-.07),cyl(g,m,.05,.096,0,-.15,-.07));grip(g,POLY,-.15,-.06);trigger(g,-.07,-.06);blade(g,POLY,[[-.2,.05],[-.52,.04],[-.53,-.13],[-.47,-.13],[-.36,-.03],[-.2,-.04]],.064);rail(g,-.15,.19,.092);return 1}
+ if(id==='hammer'){blade(g,m,[[-.22,-.07],[.28,-.065],[.32,.06],[-.2,.075],[-.25,.01]],.1);barrel(g,.3,1.05,.015,.032);brake(g,1.03,.015,.058);rail(g,-.15,.22,.082);for(const f of [-.07,.11])rbox(g,METAL,.032,.05,.035,0,.115,-f);barrel(g,-.14,.2,.165,.036);barrel(g,.2,.31,.165,.056);cyl(g,GLASS,.048,.006,0,.165,-.313);part(g,'mag',blade(g,METAL,[[0,-.06],[.15,-.06],[.15,-.19],[.01,-.19]],.065));grip(g,POLY,-.15,-.07);trigger(g,-.07,-.068);blade(g,m,[[-.23,.06],[-.58,.06],[-.6,-.17],[-.52,-.18],[-.42,-.07],[-.23,-.05]],.075);for(const q of [-1,1]){const l=rbox(g,METAL,.018,.27,.018,q*.08,-.13,-.7);l.rotation.z=q*.35}return 1}
+ if(id==='marks'||id==='sniper'){const s=id==='sniper';blade(g,m,[[-.2,-.055],[.24,-.05],[.27,.05],[-.19,.06],[-.22,.01]],.072);blade(g,m,[[.24,-.04],[s?.46:.52,-.02],[s?.46:.52,.04],[.24,.048]],.064);barrel(g,.27,s?.98:.8,.018,s?.022:.019);brake(g,s?.97:.79,.018,s?.035:.028);
+  rail(g,-.14,.2,.065);for(const f of [-.07,.1])rbox(g,METAL,.03,.055,.035,0,.1,-f);barrel(g,-.12,.16,.145,s?.033:.027);barrel(g,.16,s?.27:.22,.145,s?.052:.038);barrel(g,-.2,-.12,.145,s?.042:.033);cyl(g,GLASS,s?.045:.032,.006,0,.145,s?-.273:-.223);cyl(g,GLASS,s?.036:.028,.006,0,.145,.203);cyl(g,METAL,.018,.075,0,.185,-.02);
+  part(g,'mag',blade(g,METAL,s?[[.01,-.05],[.12,-.05],[.12,-.14],[.02,-.14]]:[[.02,-.05],[.11,-.05],[.14,-.22],[.05,-.23]],.045));grip(g,POLY,-.13,-.052);trigger(g,-.055,-.052);
+  blade(g,m,s?[[-.21,.05],[-.36,.02],[-.4,.055],[-.55,.055],[-.57,-.15],[-.5,-.16],[-.38,-.08],[-.21,-.045]]:[[-.21,.04],[-.53,.035],[-.54,-.12],[-.47,-.13],[-.34,-.045],[-.21,-.04]],.056);rbox(g,DARK,.064,.2,.02,0,-.05,.57);
+  if(s){for(const q of [-1,1]){const l=rbox(g,METAL,.012,.012,.3,q*.045,-.06,-.42);l.rotation.y=q*.05}rbox(g,METAL,.07,.02,.02,.06,.02,.08)}return 1}
+}

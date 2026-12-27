@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>РУБЕЖ — 3D шутер</title>
+<meta name="claude:search" content="РУБЕЖ — 3D шутер от первого лица с ботами. В лобби выбирают карту, режим и оружие, открывают кейсы со скинами за игровые жетоны, затем идут в бой на компьютере или телефоне.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0c1117">
+<link rel="icon" href="icon.svg">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="intro"><h2>РУБЕЖ</h2><p>ТАКТИЧЕСКИЙ ШУТЕР</p><span>НАЖМИТЕ, ЧТОБЫ НАЧАТЬ</span></div>
+<div id="toast" class="hide"></div>
+
+<div id="lobby">
+<header><h1>РУБЕЖ</h1>
+<button data-tab="play" class="on">Играть</button><button data-tab="arsenal">Арсенал</button><button data-tab="cases">Кейсы</button><button data-tab="settings">Настройки</button>
+<span id="coins"></span><button data-tab="online">🌐 Онлайн</button><button data-tab="admin" id="admtab" class="hide">👑 Админ</button><button id="money" class="hide">+100 000</button></header>
+<div id="panel"></div>
+</div>
+
+<div id="touch" class="hide">
+<div id="stick"><div id="knob"></div></div>
+<button data-k="fire" style="right:22px;bottom:100px;width:82px;height:82px">ОГОНЬ</button>
+<button data-k="jump" style="right:118px;bottom:66px">Прыжок</button>
+<button data-k="reload" style="right:116px;bottom:140px">Заряд</button>
+<button data-k="scope" style="right:28px;bottom:196px">Прицел</button>
+<button data-k="next" style="right:98px;bottom:218px">Смена</button>
+<button data-k="nade" style="right:178px;bottom:108px">Граната</button>
+<button data-k="look" style="right:22px;bottom:266px">Осмотр</button>
+<button data-k="fire" style="left:26px;top:128px;width:60px;height:60px">ОГОНЬ</button>
+<button data-k="use" style="right:178px;bottom:178px">E</button>
+<button data-k="last" style="right:98px;bottom:288px">Q</button>
+</div>
+<div id="hud" class="hide">
+<div id="hurt"></div><div id="scope" class="hide"></div>
+<div id="cross"><i></i><i></i><i></i><i></i></div><div id="hit">✕</div>
+<canvas id="map" width="110" height="110"></canvas><button id="pause">II</button>
+<div id="top"></div><div id="feed"></div><div id="msg"></div><div id="hp"></div><div id="ammo"></div>
+</div>
+<div id="over" class="hide"><div id="overbox"></div></div>
+<div id="buy" class="hide"><div id="buybox"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/guns.js"></script>
+<script src="js/game.js"></script>
+<script src="js/vercel.js"></script>
+</body>
+</html>
